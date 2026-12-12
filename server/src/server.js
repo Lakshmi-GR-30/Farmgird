@@ -8,6 +8,7 @@ const { Server } = require('socket.io');
 
 const { initSocket } = require('./socket/socketHandler');
 const errorHandler = require('./middleware/errorHandler');
+const prisma = require('./utils/prisma');
 
 // Route imports
 const authRoutes = require('./routes/authRoutes');
@@ -49,13 +50,25 @@ const io = new Server(server, {
 });
 initSocket(io);
 
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'UP',
-    name: 'FarmGrid API',
-    timestamp: new Date().toISOString()
-  });
+// Health check (also executes a lightweight DB query so serverless DBs stay active)
+app.get('/api/health', async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.json({
+      status: 'UP',
+      database: 'connected',
+      name: 'FarmGrid API',
+      timestamp: new Date().toISOString()
+    });
+  } catch (err) {
+    console.error('[Health Check] Database ping failed:', err.message);
+    return res.status(503).json({
+      status: 'DEGRADED',
+      database: 'disconnected',
+      name: 'FarmGrid API',
+      timestamp: new Date().toISOString()
+    });
+  }
 });
 
 // Mount Routes

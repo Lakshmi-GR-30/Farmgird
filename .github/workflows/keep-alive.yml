@@ -1,0 +1,16 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Run at 09:00 UTC every 3 days to prevent Supabase Free Plan 7-day auto-pause
+    - cron: '0 9 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping FarmGrid API health endpoint
+        run: |
+          curl --fail --silent --show-error https://farmgrid-five.vercel.app/api/health
+          echo ""
