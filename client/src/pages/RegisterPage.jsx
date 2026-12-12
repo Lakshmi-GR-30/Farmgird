@@ -93,7 +93,7 @@ export default function RegisterPage() {
                   key={r.id}
                   type="button"
                   onClick={() => setRole(r.id)}
-                  className={`py-2 text-xs font-bold rounded-lg border transition ${role === r.id ? 'bg-agri-600 text-white border-agri-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`}
+                  className={`py-2 text-xs font-bold rounded-lg border transition ${role === r.id ? 'bg-agri-600 text-white border-agri-600 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}`}
                 >
                   {r.label}
                 </button>

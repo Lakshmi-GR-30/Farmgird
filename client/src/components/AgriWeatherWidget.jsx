@@ -133,7 +133,7 @@ export default function AgriWeatherWidget({
         <div className="p-3.5 bg-slate-50 border-b border-slate-200">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {/* Temperature */}
-            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-sm">
               <div className="flex items-center justify-between text-slate-500 text-[11px]">
                 <span>{t('weather.temp')}</span>
                 <Thermometer className="w-3.5 h-3.5 text-amber-500" />
@@ -152,7 +152,7 @@ export default function AgriWeatherWidget({
             </div>
 
             {/* Precipitation & Rain */}
-            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-sm">
               <div className="flex items-center justify-between text-slate-500 text-[11px]">
                 <span>{t('weather.precipitation')}</span>
                 <CloudRain className="w-3.5 h-3.5 text-blue-500" />
@@ -171,7 +171,7 @@ export default function AgriWeatherWidget({
             </div>
 
             {/* Relative Humidity */}
-            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-sm">
               <div className="flex items-center justify-between text-slate-500 text-[11px]">
                 <span>{t('weather.humidity')}</span>
                 <Droplets className="w-3.5 h-3.5 text-sky-500" />
@@ -187,7 +187,7 @@ export default function AgriWeatherWidget({
             </div>
 
             {/* Wind Speed */}
-            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-2xs">
+            <div className="bg-white p-2.5 rounded-lg border border-slate-200/80 shadow-sm">
               <div className="flex items-center justify-between text-slate-500 text-[11px]">
                 <span>{t('weather.windSpeed')}</span>
                 <Wind className="w-3.5 h-3.5 text-teal-500" />
@@ -230,7 +230,11 @@ export default function AgriWeatherWidget({
                 <div className="font-bold flex items-center justify-between mb-1">
                   <span>🚜 {isKannada ? t('weather.trafficabilityTitle') : weather.advisories.trafficability.label}</span>
                   <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-black tracking-wide">
-                    {weather.advisories.trafficability.status === 'OPTIMAL' ? (isKannada ? 'ಅತ್ಯುತ್ತಮ' : 'OPTIMAL') : weather.advisories.trafficability.status === 'CAUTION' ? (isKannada ? 'ಎಚ್ಚರಿಕೆ' : 'CAUTION') : (isKannada ? 'ಅಪಾಯಕಾರಿ' : 'HAZARD')}
+                    {weather.advisories.trafficability.status === 'GOOD' || weather.advisories.trafficability.status === 'OPTIMAL'
+                      ? (isKannada ? 'ಅತ್ಯುತ್ತಮ' : 'OPTIMAL')
+                      : weather.advisories.trafficability.status === 'CAUTION'
+                      ? (isKannada ? 'ಎಚ್ಚರಿಕೆ' : 'CAUTION')
+                      : (isKannada ? 'ಅಪಾಯಕಾರಿ' : 'HAZARD')}
                   </span>
                 </div>
                 <p className="text-[11px] opacity-90">
@@ -251,7 +255,11 @@ export default function AgriWeatherWidget({
                 <div className="font-bold flex items-center justify-between mb-1">
                   <span>🚁 {isKannada ? t('weather.sprayingTitle') : weather.advisories.spraying.label}</span>
                   <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-black tracking-wide">
-                    {weather.advisories.spraying.status === 'FAVORABLE' ? (isKannada ? 'ಅನುಕೂಲಕರ' : 'FAVORABLE') : weather.advisories.spraying.status === 'CAUTION' ? (isKannada ? 'ಎಚ್ಚರಿಕೆ' : 'CAUTION') : (isKannada ? 'ಸೂಕ್ತವಲ್ಲ' : 'UNFAVORABLE')}
+                    {weather.advisories.spraying.status === 'OPTIMAL' || weather.advisories.spraying.status === 'FAVORABLE'
+                      ? (isKannada ? 'ಅನುಕೂಲಕರ' : 'OPTIMAL')
+                      : weather.advisories.spraying.status === 'CAUTION'
+                      ? (isKannada ? 'ಎಚ್ಚರಿಕೆ' : 'CAUTION')
+                      : (isKannada ? 'ಸೂಕ್ತವಲ್ಲ' : 'UNFAVORABLE')}
                   </span>
                 </div>
                 <p className="text-[11px] opacity-90">
@@ -272,7 +280,11 @@ export default function AgriWeatherWidget({
                 <div className="font-bold flex items-center justify-between mb-1">
                   <span>🌾 {isKannada ? t('weather.harvestTitle') : weather.advisories.harvesting.label}</span>
                   <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-black tracking-wide">
-                    {weather.advisories.harvesting.status === 'OPTIMAL' ? (isKannada ? 'ಅತ್ಯುತ್ತಮ' : 'OPTIMAL') : weather.advisories.harvesting.status === 'MONITOR' ? (isKannada ? 'ಗಮನಿಸಿ' : 'MONITOR') : (isKannada ? 'ಮುಂದೂಡಿ' : 'DELAY')}
+                    {weather.advisories.harvesting.status === 'PRIME' || weather.advisories.harvesting.status === 'OPTIMAL'
+                      ? (isKannada ? 'ಅತ್ಯುತ್ತಮ' : 'PRIME')
+                      : weather.advisories.harvesting.status === 'MONITOR'
+                      ? (isKannada ? 'ಗಮನಿಸಿ' : 'MONITOR')
+                      : (isKannada ? 'ಮುಂದೂಡಿ' : 'DELAY')}
                   </span>
                 </div>
                 <p className="text-[11px] opacity-90">
@@ -291,7 +303,11 @@ export default function AgriWeatherWidget({
                 <div className="font-bold flex items-center justify-between mb-1">
                   <span>💧 {isKannada ? t('weather.irrigationTitle') : weather.advisories.irrigation.label}</span>
                   <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-black tracking-wide">
-                    {weather.advisories.irrigation.status === 'ADEQUATE' ? (isKannada ? 'ಸಾಕಷ್ಟಿದೆ' : 'ADEQUATE') : weather.advisories.irrigation.status === 'PAUSE' ? (isKannada ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ' : 'PAUSE') : (isKannada ? 'ಅಗತ್ಯವಿದೆ' : 'NEEDED')}
+                    {weather.advisories.irrigation.status === 'STANDARD' || weather.advisories.irrigation.status === 'ADEQUATE'
+                      ? (isKannada ? 'ಸಾಕಷ್ಟಿದೆ' : 'STANDARD')
+                      : weather.advisories.irrigation.status === 'PAUSE'
+                      ? (isKannada ? 'ಸ್ಥಗಿತಗೊಳಿಸಿ' : 'PAUSE')
+                      : (isKannada ? 'ಅಗತ್ಯವಿದೆ' : 'NEEDED')}
                   </span>
                 </div>
                 <p className="text-[11px] opacity-90">
@@ -314,7 +330,7 @@ export default function AgriWeatherWidget({
                   key={day.date}
                   className={`p-2.5 rounded-lg border text-center transition ${
                     idx === 0
-                      ? 'bg-agri-50/70 border-agri-200 shadow-2xs'
+                      ? 'bg-agri-50/70 border-agri-200 shadow-sm'
                       : 'bg-white border-slate-200 hover:border-slate-300'
                   }`}
                 >

@@ -59,7 +59,9 @@ export function LanguageProvider({ children }) {
    */
   const translateStatus = (status) => {
     if (!status) return '';
-    return t(`status.${status}`) || status;
+    const key = `status.${status}`;
+    const translated = t(key);
+    return translated === key ? status.replace(/_/g, ' ') : translated;
   };
 
   /**
@@ -67,7 +69,9 @@ export function LanguageProvider({ children }) {
    */
   const translateEquipment = (type) => {
     if (!type) return '';
-    return t(`equipment.${type}`) || type;
+    const key = `equipment.${type}`;
+    const translated = t(key);
+    return translated === key ? type.replace(/_/g, ' ') : translated;
   };
 
   return (

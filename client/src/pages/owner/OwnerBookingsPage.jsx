@@ -140,7 +140,7 @@ export default function OwnerBookingsPage() {
                       <button
                         type="button"
                         onClick={() => setActiveConsoleBookingId(b.id)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm transition"
                       >
                         <Navigation className="w-3.5 h-3.5" />
                         <span>GPS Dispatch Console</span>
@@ -192,7 +192,7 @@ export default function OwnerBookingsPage() {
 
       {/* Operator Live Dispatch & Tracking Console Modal */}
       {activeConsoleBookingId && (
-        <div className="fixed inset-0 z-[1500] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[1500] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="max-w-5xl w-full my-8 animate-scaleUp">
             <OperatorTrackingConsole
               bookingId={activeConsoleBookingId}

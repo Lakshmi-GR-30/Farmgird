@@ -97,6 +97,15 @@ async function handleDisruption(disruptionId, prisma, io = null) {
         include: { resource: true }
       });
 
+      // Also sync TractorLocation if it exists for this booking
+      await prisma.tractorLocation.updateMany({
+        where: { bookingId: b.id },
+        data: {
+          resourceId: allocation.resource.id,
+          latitude: allocation.resource.latitude,
+          longitude: allocation.resource.longitude
+        }
+      });
 
       // Update request status
       await prisma.resourceRequest.update({
@@ -204,6 +213,12 @@ async function handleCancellation(bookingId, prisma, io = null) {
   await prisma.resourceRequest.update({
     where: { id: booking.requestId },
     data: { status: 'CANCELLED' }
+  });
+
+  // Mark any associated TractorLocation as COMPLETED
+  await prisma.tractorLocation.updateMany({
+    where: { bookingId: bookingId },
+    data: { status: 'COMPLETED' }
   });
 
   // 2. Find eligible waitlisted or pending requests

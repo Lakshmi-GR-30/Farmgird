@@ -19,21 +19,24 @@ async function createResource(req, res, next) {
       fuelRequirement = 'DIESEL'
     } = req.body;
 
-    if (!name || !type || latitude === undefined || longitude === undefined) {
+    const lat = parseFloat(latitude);
+    const lng = parseFloat(longitude);
+
+    if (!name || !type || !Number.isFinite(lat) || !Number.isFinite(lng)) {
       return res.status(400).json({
         success: false,
-        message: 'Name, type, latitude, and longitude are required.'
+        message: 'Name, type, and valid latitude/longitude coordinates are required.'
       });
     }
 
     const resource = await prisma.resource.create({
       data: {
         ownerId: req.user.id,
-        name,
+        name: name.trim(),
         type: type.toUpperCase(),
         description,
-        latitude: parseFloat(latitude),
-        longitude: parseFloat(longitude),
+        latitude: lat,
+        longitude: lng,
         status: 'AVAILABLE',
         maintenanceStatus: 'NORMAL',
         operatingStart,
@@ -87,7 +90,11 @@ async function getMyResources(req, res, next) {
  */
 async function updateResource(req, res, next) {
   try {
-    const { id } = req.params;
+    const resourceId = parseInt(req.params.id);
+    if (isNaN(resourceId)) {
+      return res.status(400).json({ success: false, message: 'Invalid resource ID.' });
+    }
+
     const {
       name,
       type,
@@ -102,22 +109,28 @@ async function updateResource(req, res, next) {
       fuelRequirement
     } = req.body;
 
-    const resource = await prisma.resource.findFirst({
-      where: { id: parseInt(id), ownerId: req.user.id }
+    const resource = await prisma.resource.findUnique({
+      where: { id: resourceId }
     });
 
-    if (!resource) {
+    if (!resource || (req.user.role !== 'ADMIN' && resource.ownerId !== req.user.id)) {
       return res.status(404).json({ success: false, message: 'Resource not found or unauthorized.' });
     }
 
+    const lat = latitude !== undefined ? parseFloat(latitude) : undefined;
+    const lng = longitude !== undefined ? parseFloat(longitude) : undefined;
+    if ((lat !== undefined && !Number.isFinite(lat)) || (lng !== undefined && !Number.isFinite(lng))) {
+      return res.status(400).json({ success: false, message: 'Invalid latitude or longitude.' });
+    }
+
     const updated = await prisma.resource.update({
-      where: { id: parseInt(id) },
+      where: { id: resourceId },
       data: {
         name: name !== undefined ? name : undefined,
         type: type !== undefined ? type.toUpperCase() : undefined,
         description: description !== undefined ? description : undefined,
-        latitude: latitude !== undefined ? parseFloat(latitude) : undefined,
-        longitude: longitude !== undefined ? parseFloat(longitude) : undefined,
+        latitude: lat,
+        longitude: lng,
         status: status !== undefined ? status.toUpperCase() : undefined,
         maintenanceStatus: maintenanceStatus !== undefined ? maintenanceStatus.toUpperCase() : undefined,
         operatingStart: operatingStart !== undefined ? operatingStart : undefined,
@@ -143,17 +156,20 @@ async function updateResource(req, res, next) {
  */
 async function deleteResource(req, res, next) {
   try {
-    const { id } = req.params;
+    const resourceId = parseInt(req.params.id);
+    if (isNaN(resourceId)) {
+      return res.status(400).json({ success: false, message: 'Invalid resource ID.' });
+    }
 
-    const resource = await prisma.resource.findFirst({
-      where: { id: parseInt(id), ownerId: req.user.id }
+    const resource = await prisma.resource.findUnique({
+      where: { id: resourceId }
     });
 
-    if (!resource) {
+    if (!resource || (req.user.role !== 'ADMIN' && resource.ownerId !== req.user.id)) {
       return res.status(404).json({ success: false, message: 'Resource not found or unauthorized.' });
     }
 
-    await prisma.resource.delete({ where: { id: parseInt(id) } });
+    await prisma.resource.delete({ where: { id: resourceId } });
 
     res.json({ success: true, message: 'Resource deleted successfully.' });
   } catch (error) {
@@ -166,10 +182,18 @@ async function deleteResource(req, res, next) {
  */
 async function getResourceBookings(req, res, next) {
   try {
-    const { id } = req.params;
+    const resourceId = parseInt(req.params.id);
+    if (isNaN(resourceId)) {
+      return res.status(400).json({ success: false, message: 'Invalid resource ID.' });
+    }
+
+    const resource = await prisma.resource.findUnique({ where: { id: resourceId } });
+    if (!resource || (req.user.role !== 'ADMIN' && resource.ownerId !== req.user.id)) {
+      return res.status(404).json({ success: false, message: 'Resource not found or unauthorized.' });
+    }
 
     const bookings = await prisma.booking.findMany({
-      where: { resourceId: parseInt(id) },
+      where: { resourceId },
       include: {
         request: {
           include: {
@@ -192,14 +216,23 @@ async function getResourceBookings(req, res, next) {
  */
 async function setMaintenanceStatus(req, res, next) {
   try {
-    const { id } = req.params;
+    const resourceId = parseInt(req.params.id);
+    if (isNaN(resourceId)) {
+      return res.status(400).json({ success: false, message: 'Invalid resource ID.' });
+    }
+
+    const existing = await prisma.resource.findUnique({ where: { id: resourceId } });
+    if (!existing || (req.user.role !== 'ADMIN' && existing.ownerId !== req.user.id)) {
+      return res.status(404).json({ success: false, message: 'Resource not found or unauthorized.' });
+    }
+
     const { maintenanceStatus, status } = req.body;
 
-    const targetMaintenance = maintenanceStatus || 'IN_PROGRESS';
-    const targetStatus = status || (targetMaintenance === 'NORMAL' ? 'AVAILABLE' : 'MAINTENANCE');
+    const targetMaintenance = (maintenanceStatus || 'IN_PROGRESS').toUpperCase();
+    const targetStatus = status ? status.toUpperCase() : (targetMaintenance === 'NORMAL' ? 'AVAILABLE' : 'MAINTENANCE');
 
     const resource = await prisma.resource.update({
-      where: { id: parseInt(id) },
+      where: { id: resourceId },
       data: {
         maintenanceStatus: targetMaintenance,
         status: targetStatus
@@ -222,19 +255,32 @@ async function setMaintenanceStatus(req, res, next) {
  */
 async function reportBreakdown(req, res, next) {
   try {
-    const { id } = req.params;
-    const { title = 'Equipment Mechanical Breakdown', description, reason } = req.body;
+    const resourceId = parseInt(req.params.id);
+    if (isNaN(resourceId)) {
+      return res.status(400).json({ success: false, message: 'Invalid resource ID.' });
+    }
+
+    const existing = await prisma.resource.findUnique({ where: { id: resourceId } });
+    if (!existing || (req.user.role !== 'ADMIN' && existing.ownerId !== req.user.id)) {
+      return res.status(404).json({ success: false, message: 'Resource not found or unauthorized.' });
+    }
+
+    const { title = 'Equipment Mechanical Breakdown', description, reason, severity } = req.body;
     const breakdownDesc = description || reason || 'Reported field failure during operation';
+    const validSeverities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+    const targetSeverity = severity && validSeverities.includes(String(severity).toUpperCase())
+      ? String(severity).toUpperCase()
+      : 'CRITICAL';
 
     // Create disruption record
     const disruption = await prisma.disruption.create({
       data: {
-        resourceId: parseInt(id),
+        resourceId,
         type: 'BREAKDOWN',
         title,
         description: breakdownDesc,
         startTime: new Date(),
-        severity: 'CRITICAL',
+        severity: targetSeverity,
         status: 'ACTIVE'
       }
     });

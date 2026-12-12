@@ -488,7 +488,7 @@ async function simulateDisruption(req, res, next) {
  */
 async function executeMasterReallocation() {
   const pendingRequests = await prisma.resourceRequest.findMany({
-    where: { status: { in: ['PENDING', 'WAITLIST'] } },
+    where: { status: { in: ['PENDING', 'WAITLIST', 'CONFLICT'] } },
     include: { farm: true }
   });
 
@@ -549,6 +549,21 @@ async function executeMasterReallocation() {
         priorityScore: item.priority.totalScore
       }
     });
+
+    // Record updated priority score breakdown
+    await prisma.priorityScore.create({
+      data: {
+        requestId: item.request.id,
+        urgencyScore: item.priority.urgencyScore,
+        weatherScore: item.priority.weatherScore,
+        cropReadinessScore: item.priority.cropReadinessScore,
+        waitingScore: item.priority.waitingScore,
+        distanceScore: item.priority.distanceScore,
+        resourceConstraintScore: item.priority.resourceConstraintScore,
+        totalScore: item.priority.totalScore,
+        explanation: item.priority.explanation
+      }
+    });
   }
 
   // Update waitlisted
@@ -558,6 +573,20 @@ async function executeMasterReallocation() {
       data: {
         status: 'WAITLIST',
         priorityScore: item.priority.totalScore
+      }
+    });
+
+    await prisma.priorityScore.create({
+      data: {
+        requestId: item.request.id,
+        urgencyScore: item.priority.urgencyScore,
+        weatherScore: item.priority.weatherScore,
+        cropReadinessScore: item.priority.cropReadinessScore,
+        waitingScore: item.priority.waitingScore,
+        distanceScore: item.priority.distanceScore,
+        resourceConstraintScore: item.priority.resourceConstraintScore,
+        totalScore: item.priority.totalScore,
+        explanation: item.priority.explanation
       }
     });
   }

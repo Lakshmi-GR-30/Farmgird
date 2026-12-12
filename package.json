@@ -14,8 +14,8 @@
     "test:api": "node server/tests/api.test.js",
     "test:tracking": "node server/tests/tracking.test.js",
     "test:e2e": "node server/tests/e2e_verification.js",
-    "build": "npm --prefix client install && npm --prefix client run build && node -e \"require('fs').cpSync('client/dist', 'dist', {recursive:true})\"",
-    "vercel-build": "npm --prefix server install --include=dev && npm --prefix server run prisma:generate && npm --prefix client install --include=dev && npm --prefix client run build && node -e \"require('fs').cpSync('client/dist', 'dist', {recursive:true})\""
+    "build": "npm --prefix client install && npm --prefix client run build && node -e \"const fs = require('fs'); fs.rmSync('dist', {recursive:true, force:true}); fs.cpSync('client/dist', 'dist', {recursive:true})\"",
+    "vercel-build": "npm --prefix server install --include=dev && node server/scripts/prepare-prisma.js && npx prisma generate --schema=server/prisma/schema.prisma && npm --prefix server run prisma:generate && npm --prefix client install --include=dev && npm --prefix client run build && node -e \"const fs = require('fs'); fs.rmSync('dist', {recursive:true, force:true}); fs.cpSync('client/dist', 'dist', {recursive:true})\""
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

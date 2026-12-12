@@ -4,16 +4,27 @@
 function errorHandler(err, req, res, next) {
   console.error('[Error caught in middleware]:', err);
 
-  const statusCode = err.statusCode || (res.statusCode !== 200 ? res.statusCode : 500);
+  let statusCode = err.statusCode || (res.statusCode !== 200 ? res.statusCode : 500);
 
   let message = err.message || 'An internal server error occurred';
+  const rawMsg = err.message || '';
 
-  // Check for common Prisma connection issues (e.g. unconfigured cloud DB on Vercel)
-  if (
+  // Check for Prisma / cloud database connection or tenant/pooler issues
+  const isDbConnectionError =
     err.name === 'PrismaClientInitializationError' ||
-    (err.message && (err.message.includes("Can't reach database server") || err.message.includes('ECONNREFUSED')))
-  ) {
-    message = 'Database unreachable. Please ensure DATABASE_URL is set to an accessible cloud MySQL database in your environment settings.';
+    err.code === 'P1000' ||
+    err.code === 'P1001' ||
+    err.code === 'P1002' ||
+    rawMsg.includes("Can't reach database server") ||
+    rawMsg.includes('ECONNREFUSED') ||
+    rawMsg.includes('ENOTFOUND') ||
+    rawMsg.includes('tenant/user') ||
+    rawMsg.includes('Error querying the database: FATAL');
+
+  if (isDbConnectionError) {
+    statusCode = 503;
+    message =
+      'Database connection failed. Please verify DATABASE_URL points to an active MySQL or PostgreSQL/Supabase instance and that the database schema has been pushed.';
   }
 
   res.status(statusCode).json({

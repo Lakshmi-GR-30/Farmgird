@@ -132,7 +132,7 @@ export default function FarmerRequestsPage() {
             onClick={() => setFilter(tab.key)}
             className={`px-3 py-1.5 rounded-lg transition ${
               filter === tab.key
-                ? 'bg-agri-600 text-white shadow-xs'
+                ? 'bg-agri-600 text-white shadow-sm'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -275,7 +275,7 @@ export default function FarmerRequestsPage() {
 
       {/* Priority Breakdown Modal */}
       {selectedPriority && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">

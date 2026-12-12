@@ -43,23 +43,27 @@ async function createFarm(req, res, next) {
   try {
     const { name, latitude, longitude, address, crop, cropStage = 'VEGETATIVE', cropArea = 1.0 } = req.body;
 
-    if (!name || latitude === undefined || longitude === undefined || !crop) {
+    const lat = parseFloat(latitude);
+    const lng = parseFloat(longitude);
+    const area = parseFloat(cropArea);
+
+    if (!name || !crop || !Number.isFinite(lat) || !Number.isFinite(lng)) {
       return res.status(400).json({
         success: false,
-        message: 'Farm name, latitude, longitude, and crop are required.'
+        message: 'Farm name, valid latitude/longitude coordinates, and crop are required.'
       });
     }
 
     const farm = await prisma.farm.create({
       data: {
         farmerId: req.user.id,
-        name,
-        latitude: parseFloat(latitude),
-        longitude: parseFloat(longitude),
+        name: name.trim(),
+        latitude: lat,
+        longitude: lng,
         address,
-        crop,
+        crop: crop.trim(),
         cropStage,
-        cropArea: parseFloat(cropArea)
+        cropArea: Number.isFinite(area) && area > 0 ? area : 1.0
       }
     });
 
@@ -104,19 +108,39 @@ async function createRequest(req, res, next) {
       urgencyLevel = 'MEDIUM',
       urgencyReason,
       cropStage = 'VEGETATIVE',
-      weatherRisk = 'LOW'
+      weatherRisk = 'LOW',
+      tzOffsetMinutes
     } = req.body;
 
-    if (!farmId || !resourceType || !earliestStart || !latestEnd) {
+    const parsedFarmId = parseInt(farmId);
+    const parsedDuration = parseInt(durationMinutes);
+    const startDate = new Date(earliestStart);
+    const endDate = new Date(latestEnd);
+
+    if (!farmId || isNaN(parsedFarmId) || !resourceType || !earliestStart || !latestEnd) {
       return res.status(400).json({
         success: false,
         message: 'Farm ID, resource type, earliest start, and latest end are required.'
       });
     }
 
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || endDate <= startDate) {
+      return res.status(400).json({
+        success: false,
+        message: 'Latest acceptable end time must be after earliest start time.'
+      });
+    }
+
+    if (isNaN(parsedDuration) || parsedDuration <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Duration must be a positive number of minutes.'
+      });
+    }
+
     // Verify farm exists and belongs to farmer
     const farm = await prisma.farm.findFirst({
-      where: { id: parseInt(farmId), farmerId: req.user.id }
+      where: { id: parsedFarmId, farmerId: req.user.id }
     });
 
     if (!farm) {
@@ -133,9 +157,9 @@ async function createRequest(req, res, next) {
         farmId: farm.id,
         resourceType: resourceType.toUpperCase(),
         preferredResourceId: preferredResourceId ? parseInt(preferredResourceId) : null,
-        earliestStart: new Date(earliestStart),
-        latestEnd: new Date(latestEnd),
-        durationMinutes: parseInt(durationMinutes),
+        earliestStart: startDate,
+        latestEnd: endDate,
+        durationMinutes: parsedDuration,
         urgencyLevel: urgencyLevel.toUpperCase(),
         urgencyReason,
         cropStage: cropStage.toUpperCase(),
@@ -156,8 +180,11 @@ async function createRequest(req, res, next) {
       where: { status: 'ACTIVE' }
     });
 
-    // 3. Run smart allocation
-    const allocation = smartAllocateRequest(newRequest, farm, compatibleResources, currentBookings);
+    // 3. Run smart allocation (pass transient client tzOffsetMinutes if provided)
+    const allocRequest = typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)
+      ? { ...newRequest, tzOffsetMinutes }
+      : newRequest;
+    const allocation = smartAllocateRequest(allocRequest, farm, compatibleResources, currentBookings);
 
     // 4. Save PriorityScore calculation to database
     const priorityRecord = await prisma.priorityScore.create({
@@ -285,9 +312,12 @@ async function getMyRequests(req, res, next) {
  */
 async function getRequestById(req, res, next) {
   try {
-    const { id } = req.params;
+    const requestId = parseInt(req.params.id);
+    if (isNaN(requestId)) {
+      return res.status(400).json({ success: false, message: 'Invalid request ID.' });
+    }
     const request = await prisma.resourceRequest.findUnique({
-      where: { id: parseInt(id) },
+      where: { id: requestId },
       include: {
         farm: true,
         farmer: { select: { id: true, name: true, email: true, phone: true } },
@@ -316,9 +346,23 @@ async function getRequestById(req, res, next) {
  */
 async function getRequestPriority(req, res, next) {
   try {
-    const { id } = req.params;
+    const requestId = parseInt(req.params.id);
+    if (isNaN(requestId)) {
+      return res.status(400).json({ success: false, message: 'Invalid request ID.' });
+    }
+    const request = await prisma.resourceRequest.findUnique({
+      where: { id: requestId },
+      select: { id: true, farmerId: true }
+    });
+    if (!request) {
+      return res.status(404).json({ success: false, message: 'Request not found.' });
+    }
+    if (req.user.role === 'FARMER' && request.farmerId !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Access denied to this request.' });
+    }
+
     const priority = await prisma.priorityScore.findFirst({
-      where: { requestId: parseInt(id) },
+      where: { requestId },
       orderBy: { createdAt: 'desc' }
     });
 
@@ -337,9 +381,12 @@ async function getRequestPriority(req, res, next) {
  */
 async function getRequestSchedule(req, res, next) {
   try {
-    const { id } = req.params;
+    const requestId = parseInt(req.params.id);
+    if (isNaN(requestId)) {
+      return res.status(400).json({ success: false, message: 'Invalid request ID.' });
+    }
     const booking = await prisma.booking.findFirst({
-      where: { requestId: parseInt(id) },
+      where: { requestId },
       include: {
         resource: true,
         request: { include: { farm: true } }
@@ -348,6 +395,10 @@ async function getRequestSchedule(req, res, next) {
 
     if (!booking) {
       return res.status(404).json({ success: false, message: 'No active booking found for this request.' });
+    }
+
+    if (req.user.role === 'FARMER' && booking.request?.farmerId !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Access denied to this schedule.' });
     }
 
     res.json({ success: true, data: booking });
@@ -361,9 +412,12 @@ async function getRequestSchedule(req, res, next) {
  */
 async function cancelRequest(req, res, next) {
   try {
-    const { id } = req.params;
+    const requestId = parseInt(req.params.id);
+    if (isNaN(requestId)) {
+      return res.status(400).json({ success: false, message: 'Invalid request ID.' });
+    }
     const request = await prisma.resourceRequest.findUnique({
-      where: { id: parseInt(id) },
+      where: { id: requestId },
       include: { booking: true }
     });
 

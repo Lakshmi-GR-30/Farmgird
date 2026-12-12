@@ -25,16 +25,19 @@ export default function AdminDashboard() {
   const { t, isKannada } = useLanguage();
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [reallocating, setReallocating] = useState(false);
   const [reallocateMsg, setReallocateMsg] = useState(null);
 
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await api.get('/admin/dashboard');
       setDashboardData(res.data.data);
     } catch (err) {
       console.error('Failed to load admin dashboard:', err);
+      setLoadError(err.response?.data?.message || 'Unable to load admin dashboard metrics.');
     } finally {
       setLoading(false);
     }
@@ -115,6 +118,22 @@ export default function AdminDashboard() {
       </div>
 
       {/* Global Reallocation Flash Message */}
+      {loadError && (
+        <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-center justify-between text-xs text-rose-800">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {reallocateMsg && (
         <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-4 flex items-center justify-between text-xs font-bold text-emerald-900 animate-fadeIn">
           <div className="flex items-center gap-2">

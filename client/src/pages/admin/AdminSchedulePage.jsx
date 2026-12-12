@@ -99,7 +99,7 @@ export default function AdminSchedulePage() {
               onClick={() => setSelectedType(type)}
               className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
                 selectedType === type
-                  ? 'bg-agri-600 text-white shadow-xs'
+                  ? 'bg-agri-600 text-white shadow-sm'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >

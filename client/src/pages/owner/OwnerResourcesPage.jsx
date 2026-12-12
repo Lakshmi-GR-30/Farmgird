@@ -251,7 +251,7 @@ export default function OwnerResourcesPage() {
                       setBreakdownReason('');
                       setBreakdownResult(null);
                     }}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition shadow-xs"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition shadow-sm"
                   >
                     <Wrench className="w-3.5 h-3.5" />
                     Report Breakdown
@@ -265,7 +265,7 @@ export default function OwnerResourcesPage() {
 
       {/* Report Breakdown Modal */}
       {breakdownResource && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 animate-fadeIn">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2 text-rose-600">
@@ -291,7 +291,7 @@ export default function OwnerResourcesPage() {
                   </div>
                   <p>
                     Affected Bookings:{' '}
-                    <strong>{breakdownResult.affectedCount || breakdownResult.reallocatedCount || 0}</strong>
+                    <strong>{breakdownResult.totalAffected ?? breakdownResult.affectedCount ?? breakdownResult.reallocatedCount ?? 0}</strong>
                   </p>
                   <p>
                     Reallocated to alternate machinery:{' '}

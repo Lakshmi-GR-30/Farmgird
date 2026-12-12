@@ -36,20 +36,23 @@ export default function LiveTractorTracker({
   const [arrivalAlert, setArrivalAlert] = useState(false);
 
   // Fetch full tracking payload
-  const fetchTracking = useCallback(async () => {
+  const fetchTracking = useCallback(async ({ silent = false } = {}) => {
     if (!bookingId) return;
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       const res = await api.get(`/tracking/${bookingId}`);
       if (res.data.success) {
         setTracking(res.data.data);
+        setLastUpdatedText('Just now');
       }
     } catch (err) {
       console.error('Failed to fetch tracking data:', err);
-      setError('Could not load tractor telemetry. Please try again.');
+      if (!silent) {
+        setError('Could not load tractor telemetry. Please try again.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [bookingId]);
 
@@ -59,12 +62,13 @@ export default function LiveTractorTracker({
     }
   }, [bookingId, fetchTracking]);
 
-  // Socket.IO Room Joining & Real-Time Event Listeners
+  // Socket.IO Room Joining & Real-Time Event Listeners + Polling Fallback
   useEffect(() => {
-    if (!socket || !bookingId) return;
+    if (!bookingId) return;
 
-    // Join tracking room
-    socket.emit('joinTrackingRoom', bookingId);
+    if (socket) {
+      socket.emit('joinTrackingRoom', bookingId);
+    }
 
     // Listen for live location coordinates
     const handleLocationUpdate = (payload) => {
@@ -133,29 +137,43 @@ export default function LiveTractorTracker({
       }
     };
 
-    socket.on('tractorLocationUpdated', handleLocationUpdate);
-    socket.on('trackingStatusChanged', handleStatusChange);
-    socket.on('trackingOtpVerified', handleOtpVerified);
+    if (socket) {
+      socket.on('tractorLocationUpdated', handleLocationUpdate);
+      socket.on('trackingStatusChanged', handleStatusChange);
+      socket.on('trackingOtpVerified', handleOtpVerified);
+    }
 
-    // Also listen on window DOM events dispatched by SocketContext
-    const handleDomLocation = (e) => handleLocationUpdate(e.detail);
-    const handleDomStatus = (e) => handleStatusChange(e.detail);
-    const handleDomOtp = (e) => handleOtpVerified(e.detail);
+    // Fallback: window DOM events if socket is not directly connected
+    const handleDomLocation = (e) => !socket && handleLocationUpdate(e.detail);
+    const handleDomStatus = (e) => !socket && handleStatusChange(e.detail);
+    const handleDomOtp = (e) => !socket && handleOtpVerified(e.detail);
 
     window.addEventListener('farmgrid_tractor_location_updated', handleDomLocation);
     window.addEventListener('farmgrid_tracking_status_changed', handleDomStatus);
     window.addEventListener('farmgrid_tracking_otp_verified', handleDomOtp);
 
+    // Serverless fallback polling when Socket.IO is unavailable (e.g. Vercel deployment)
+    const pollInterval = !socket
+      ? setInterval(() => {
+          fetchTracking({ silent: true });
+        }, 5000)
+      : null;
+
     return () => {
-      socket.emit('leaveTrackingRoom', bookingId);
-      socket.off('tractorLocationUpdated', handleLocationUpdate);
-      socket.off('trackingStatusChanged', handleStatusChange);
-      socket.off('trackingOtpVerified', handleOtpVerified);
+      if (socket) {
+        socket.emit('leaveTrackingRoom', bookingId);
+        socket.off('tractorLocationUpdated', handleLocationUpdate);
+        socket.off('trackingStatusChanged', handleStatusChange);
+        socket.off('trackingOtpVerified', handleOtpVerified);
+      }
+      if (pollInterval) {
+        clearInterval(pollInterval);
+      }
       window.removeEventListener('farmgrid_tractor_location_updated', handleDomLocation);
       window.removeEventListener('farmgrid_tracking_status_changed', handleDomStatus);
       window.removeEventListener('farmgrid_tracking_otp_verified', handleDomOtp);
     };
-  }, [socket, bookingId, onStatusChange]);
+  }, [socket, bookingId, onStatusChange, fetchTracking]);
 
   // Periodic timer to update "Last updated X seconds ago"
   useEffect(() => {
@@ -260,7 +278,7 @@ export default function LiveTractorTracker({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-agri-600 text-white shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-agri-600 text-white shadow-sm">
               <Sparkles className="w-3.5 h-3.5" />
               {t('tracking.title')}
             </span>
@@ -301,14 +319,14 @@ export default function LiveTractorTracker({
               {t('tracking.distance')}
             </span>
             <div className="text-xl font-black text-slate-900">
-              {currentLocation.distanceRemaining > 0 ? (
-                <span>{currentLocation.distanceRemaining.toFixed(1)} <span className="text-xs font-semibold text-slate-500">km</span></span>
+              {Number(currentLocation.distanceRemaining) > 0 ? (
+                <span>{Number(currentLocation.distanceRemaining).toFixed(1)} <span className="text-xs font-semibold text-slate-500">km</span></span>
               ) : (
                 <span className="text-emerald-600 text-base font-black">0.0 km</span>
               )}
             </div>
             <span className="text-[10px] text-slate-400 block">
-              {currentLocation.estimatedMinutes > 0 ? `~${currentLocation.estimatedMinutes} ${t('tracking.minsAway')}` : 'Destination Geofence'}
+              {Number(currentLocation.estimatedMinutes) > 0 ? `~${currentLocation.estimatedMinutes} ${t('tracking.minsAway')}` : 'Destination Geofence'}
             </span>
           </div>
 
@@ -318,8 +336,8 @@ export default function LiveTractorTracker({
               {t('tracking.speed')}
             </span>
             <div className="text-xl font-black text-slate-900">
-              {currentLocation.speed > 0 ? (
-                <span>{currentLocation.speed.toFixed(1)} <span className="text-xs font-semibold text-slate-500">km/h</span></span>
+              {Number(currentLocation.speed) > 0 ? (
+                <span>{Number(currentLocation.speed).toFixed(1)} <span className="text-xs font-semibold text-slate-500">km/h</span></span>
               ) : (
                 <span className="text-slate-500 text-sm font-bold">Stationary</span>
               )}
@@ -336,7 +354,7 @@ export default function LiveTractorTracker({
               {lastUpdatedText}
             </div>
             <span className="text-[10px] text-slate-400 block">
-              Live Socket Sync
+              {socket ? 'Live Socket Sync' : 'Live Auto-Sync (5s)'}
             </span>
           </div>
         </div>

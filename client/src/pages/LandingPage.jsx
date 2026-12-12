@@ -50,7 +50,7 @@ export default function LandingPage() {
 
         <div className="max-w-5xl mx-auto text-center relative z-10 space-y-6">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-agri-800/80 border border-agri-700/60 text-xs font-semibold text-agri-300 backdrop-blur-xs">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-agri-800/80 border border-agri-700/60 text-xs font-semibold text-agri-300 backdrop-blur-sm">
               <Zap className="w-3.5 h-3.5 text-amber-400" />
               <span>{t('landing.heroBadge')}</span>
             </div>
@@ -80,7 +80,8 @@ export default function LandingPage() {
 
             <button
               onClick={() => handleDemoStart('admin')}
-              className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 transition flex items-center gap-2 backdrop-blur-xs"
+              disabled={demoLoading}
+              className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 transition flex items-center gap-2 backdrop-blur-sm disabled:opacity-60"
             >
               {t('landing.liveDemoAdmin')}
               <ChevronRight className="w-4 h-4 text-agri-400" />
@@ -88,7 +89,7 @@ export default function LandingPage() {
           </div>
 
           {demoError && (
-            <div className="p-3 rounded-xl bg-rose-950/80 border border-rose-500/50 text-xs text-rose-200 flex items-center justify-center gap-2 max-w-xl mx-auto shadow-lg backdrop-blur-xs">
+            <div className="p-3 rounded-xl bg-rose-950/80 border border-rose-500/50 text-xs text-rose-200 flex items-center justify-center gap-2 max-w-xl mx-auto shadow-lg backdrop-blur-sm">
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
               <span>{demoError}</span>
             </div>

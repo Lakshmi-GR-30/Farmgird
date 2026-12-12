@@ -11,6 +11,17 @@ export function SocketProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
 
   useEffect(() => {
+    // Vercel serverless functions do not host persistent Socket.IO servers unless VITE_SOCKET_URL is configured
+    const isVercelWithoutExternalSocket =
+      typeof window !== 'undefined' &&
+      window.location.hostname.endsWith('.vercel.app') &&
+      !import.meta.env.VITE_SOCKET_URL;
+
+    if (isVercelWithoutExternalSocket) {
+      setSocket(null);
+      return;
+    }
+
     // Connect to backend socket
     const socketUrl = import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || '/';
     const newSocket = io(socketUrl, {

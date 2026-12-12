@@ -23,7 +23,7 @@ export default function FarmerTrackingPage() {
   const [selectedBookingId, setSelectedBookingId] = useState(bookingId ? parseInt(bookingId) : null);
   const [loading, setLoading] = useState(!bookingId);
 
-  // Load available tractor bookings if not specified in URL or to provide selector
+  // Load available tractor bookings
   useEffect(() => {
     async function loadBookings() {
       try {
@@ -42,7 +42,7 @@ export default function FarmerTrackingPage() {
 
         setActiveBookings(tractorBookings);
 
-        if (!selectedBookingId && tractorBookings.length > 0) {
+        if (!bookingId && tractorBookings.length > 0) {
           setSelectedBookingId(tractorBookings[0].id);
         }
       } catch (err) {
@@ -52,7 +52,14 @@ export default function FarmerTrackingPage() {
       }
     }
     loadBookings();
-  }, [selectedBookingId]);
+  }, []);
+
+  // Sync selectedBookingId if URL param changes
+  useEffect(() => {
+    if (bookingId) {
+      setSelectedBookingId(parseInt(bookingId));
+    }
+  }, [bookingId]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">

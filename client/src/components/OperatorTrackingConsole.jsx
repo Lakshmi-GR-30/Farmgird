@@ -83,8 +83,10 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
   }, [bookingId]);
 
   useEffect(() => {
+    currentStepRef.current = 0;
+    setIsDriving(false);
     loadTracking();
-  }, [loadTracking]);
+  }, [bookingId, loadTracking]);
 
   // Join tracking room
   useEffect(() => {
@@ -99,6 +101,7 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
 
     socket.on('trackingStatusChanged', handleStatusUpdate);
     return () => {
+      socket.emit('leaveTrackingRoom', bookingId);
       socket.off('trackingStatusChanged', handleStatusUpdate);
     };
   }, [socket, bookingId]);
@@ -114,8 +117,10 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
           status: targetStatus
         }));
         if (targetStatus === 'ON_THE_WAY' || targetStatus === 'RETURNING') {
+          currentStepRef.current = 0;
           setIsDriving(true);
         } else if (targetStatus === 'REACHED_LAND' || targetStatus === 'COMPLETED') {
+          currentStepRef.current = 0;
           setIsDriving(false);
         }
       }
@@ -203,9 +208,18 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
     }
   }, [gpsMode, isDriving, pushCoordinates]);
 
+  const isDrivingRef = useRef(isDriving);
+  isDrivingRef.current = isDriving;
+
+  const pushCoordinatesRef = useRef(pushCoordinates);
+  pushCoordinatesRef.current = pushCoordinates;
+
+  const handleStatusChangeRef = useRef(handleStatusChange);
+  handleStatusChangeRef.current = handleStatusChange;
+
   // Simulated GPS Engine: Moves smoothly between Start and Destination
   useEffect(() => {
-    if (gpsMode === 'SIMULATED' && isDriving && tracking) {
+    if (gpsMode === 'SIMULATED' && isDriving && tracking?.farm && tracking?.resource) {
       const isReturning = tracking.status === 'RETURNING';
 
       // Start & End Points for current leg
@@ -231,17 +245,18 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
         const lng = startPt[1] + (endPt[1] - startPt[1]) * progress;
         const speedKmh = progress >= 1.0 ? 0 : 25.0 * simSpeedMultiplier;
 
-        pushCoordinates(lat, lng, heading, speedKmh);
+        pushCoordinatesRef.current(lat, lng, heading, speedKmh);
 
         if (progress >= 1.0) {
           clearInterval(driveIntervalRef.current);
+          driveIntervalRef.current = null;
           setIsDriving(false);
           currentStepRef.current = 0;
 
           if (isReturning) {
-            handleStatusChange('COMPLETED');
+            handleStatusChangeRef.current('COMPLETED');
           } else {
-            handleStatusChange('REACHED_LAND');
+            handleStatusChangeRef.current('REACHED_LAND');
           }
         }
       }, intervalMs);
@@ -253,7 +268,7 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
         }
       };
     }
-  }, [gpsMode, isDriving, tracking, simSpeedMultiplier, pushCoordinates]);
+  }, [gpsMode, isDriving, simSpeedMultiplier]);
 
   // Handle OTP Submission
   const handleVerifyOtp = async (e) => {
@@ -332,7 +347,7 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
         {/* GPS Source Toggle */}
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">GPS Source:</span>
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
             <button
               type="button"
               onClick={() => {
@@ -341,7 +356,7 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
               }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                 gpsMode === 'SIMULATED'
-                  ? 'bg-blue-600 text-white shadow-xs'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -356,7 +371,7 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
               }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                 gpsMode === 'REAL_GPS'
-                  ? 'bg-emerald-600 text-white shadow-xs'
+                  ? 'bg-emerald-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -411,7 +426,7 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
           {/* Button 1: Start Trip */}
           <button
             type="button"
-            disabled={actionLoading || status !== 'ASSIGNED' && status !== 'LOCATION_AVAILABLE'}
+            disabled={actionLoading || (status !== 'ASSIGNED' && status !== 'LOCATION_AVAILABLE')}
             onClick={() => handleStatusChange('ON_THE_WAY')}
             className={`p-3 rounded-2xl border text-xs font-black flex flex-col items-center justify-center gap-1.5 transition ${
               status === 'ON_THE_WAY'
@@ -563,7 +578,7 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
 
       {/* OTP Verification Modal */}
       {showOtpModal && (
-        <div className="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -603,7 +618,7 @@ export default function OperatorTrackingConsole({ bookingId, onClose = null }) {
                     value={inputOtp}
                     onChange={(e) => setInputOtp(e.target.value.replace(/\D/g, ''))}
                     placeholder="• • • •"
-                    className="w-48 mx-auto text-center font-mono text-3xl font-black tracking-widest py-3 px-4 rounded-2xl border-2 border-slate-300 focus:border-amber-500 focus:outline-hidden"
+                    className="w-48 mx-auto text-center font-mono text-3xl font-black tracking-widest py-3 px-4 rounded-2xl border-2 border-slate-300 focus:border-amber-500 focus:outline-none"
                     autoFocus
                   />
                   {otpError && <p className="text-xs font-bold text-rose-600 mt-2">{otpError}</p>}

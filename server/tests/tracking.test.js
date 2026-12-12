@@ -100,15 +100,18 @@ async function main() {
   const ownerLogin = await postJson('/auth/login', { email: 'owner@farmgrid.demo', password: 'demo123' });
   assert.strictEqual(ownerLogin.status, 200, 'Owner login should succeed');
   const ownerToken = ownerLogin.body.data.token;
+  const ownerId = ownerLogin.body.data.user.id;
 
   console.log('✅ [PASS] Authentication successful for Farmer and Owner');
 
-  // 2. Fetch Farmer requests to find an active/scheduled booking
+  // 2. Fetch Farmer requests to find an active/scheduled booking belonging to this owner
   const farmerRequests = await getJson('/requests/my', farmerToken);
   assert.strictEqual(farmerRequests.status, 200);
-  let scheduledRequest = farmerRequests.body.data.find((r) => r.booking && (r.status === 'SCHEDULED' || r.booking.status === 'ACTIVE'));
+  let scheduledRequest = farmerRequests.body.data.find(
+    (r) => r.booking && r.booking.resource?.ownerId === ownerId && (r.status === 'SCHEDULED' || r.booking.status === 'ACTIVE')
+  );
   if (!scheduledRequest) {
-    scheduledRequest = farmerRequests.body.data.find((r) => r.booking);
+    scheduledRequest = farmerRequests.body.data.find((r) => r.booking && r.booking.resource?.ownerId === ownerId);
   }
   assert.ok(scheduledRequest, 'Must find a scheduled request with a booking');
   const bookingId = scheduledRequest.booking.id;

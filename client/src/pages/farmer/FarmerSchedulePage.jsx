@@ -153,7 +153,7 @@ export default function FarmerSchedulePage() {
                     <div className="mt-2">
                       <Link
                         to={`/farmer/tracking/${booking.id}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-agri-600 hover:bg-agri-700 text-white rounded-lg text-xs font-bold shadow-xs transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-agri-600 hover:bg-agri-700 text-white rounded-lg text-xs font-bold shadow-sm transition"
                       >
                         <Navigation className="w-3.5 h-3.5" />
                         <span>{isKannada ? 'ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್' : 'Live Track Tractor'}</span>

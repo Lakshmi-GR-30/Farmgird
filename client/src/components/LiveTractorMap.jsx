@@ -321,17 +321,17 @@ export default function LiveTractorMap({
         </div>
         <div className="h-3.5 w-px bg-white/20"></div>
         <div className="font-semibold text-slate-200 text-[11px]">
-          {distanceRemaining > 0 ? (
-            <span>Distance: <strong className="text-white">{distanceRemaining.toFixed(2)} km</strong></span>
+          {Number(distanceRemaining) > 0 ? (
+            <span>Distance: <strong className="text-white">{Number(distanceRemaining).toFixed(2)} km</strong></span>
           ) : (
             <span className="text-emerald-400 font-bold">Arrived at Land</span>
           )}
         </div>
-        {speed > 0 && (
+        {Number(speed) > 0 && (
           <>
             <div className="h-3.5 w-px bg-white/20"></div>
             <div className="text-[11px] text-slate-300">
-              Speed: <strong className="text-white">{speed.toFixed(1)} km/h</strong>
+              Speed: <strong className="text-white">{Number(speed).toFixed(1)} km/h</strong>
             </div>
           </>
         )}
@@ -429,10 +429,10 @@ export default function LiveTractorMap({
                     Status: <strong className="text-blue-700 uppercase">{status.replace(/_/g, ' ')}</strong>
                   </div>
                   <div>
-                    Distance to Farm: <strong>{distanceRemaining.toFixed(2)} km</strong>
+                    Distance to Farm: <strong>{Number(distanceRemaining || 0).toFixed(2)} km</strong>
                   </div>
                   <div>
-                    Speed: <strong>{speed.toFixed(1)} km/h</strong>
+                    Speed: <strong>{Number(speed || 0).toFixed(1)} km/h</strong>
                   </div>
                   <div className="text-slate-400 text-[10px]">
                     GPS: {validTractor[0].toFixed(5)}, {validTractor[1].toFixed(5)}

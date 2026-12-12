@@ -71,21 +71,21 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => handleDemo('farmer')}
-              className="px-2.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-800 transition text-center shadow-xs"
+              className="px-2.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-800 transition text-center shadow-sm"
             >
               👨‍🌾 {t('nav.farmerRole')}
             </button>
             <button
               type="button"
               onClick={() => handleDemo('owner')}
-              className="px-2.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-800 transition text-center shadow-xs"
+              className="px-2.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-800 transition text-center shadow-sm"
             >
               🚜 {t('nav.ownerRole')}
             </button>
             <button
               type="button"
               onClick={() => handleDemo('admin')}
-              className="px-2.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-800 transition text-center shadow-xs"
+              className="px-2.5 py-2 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-xs font-semibold text-slate-800 transition text-center shadow-sm"
             >
               👑 {t('nav.adminRole')}
             </button>

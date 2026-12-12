@@ -189,19 +189,27 @@ export default function FarmerRequestPage() {
       return;
     }
 
+    const startDt = new Date(earliestStart);
+    const endDt = new Date(latestEnd);
+    if (isNaN(startDt.getTime()) || isNaN(endDt.getTime()) || endDt <= startDt) {
+      setError('Latest acceptable end time must be after earliest start time.');
+      return;
+    }
+
     setSubmitting(true);
 
 
     const payload = {
       farmId: parseInt(farmId),
       resourceType,
-      earliestStart: new Date(earliestStart).toISOString(),
-      latestEnd: new Date(latestEnd).toISOString(),
+      earliestStart: startDt.toISOString(),
+      latestEnd: endDt.toISOString(),
       durationMinutes: parseInt(durationMinutes),
       urgencyLevel,
       urgencyReason,
       cropStage,
-      weatherRisk
+      weatherRisk,
+      tzOffsetMinutes: new Date().getTimezoneOffset()
     };
 
     try {
@@ -281,6 +289,8 @@ export default function FarmerRequestPage() {
                   className={`px-3 py-1 rounded-full text-xs font-black uppercase ${
                     status === 'SCHEDULED'
                       ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                      : status === 'CONFLICT'
+                      ? 'bg-rose-100 text-rose-800 border border-rose-300'
                       : 'bg-amber-100 text-amber-800 border border-amber-300'
                   }`}
                 >
@@ -324,12 +334,27 @@ export default function FarmerRequestPage() {
                   </Link>
                 </div>
               ) : (
-                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
-                  <span className="text-xs font-bold text-amber-800 uppercase tracking-wide">
-                    Moved to Automated Waitlist
+                <div className={`p-4 rounded-xl border ${
+                  (result.request?.status || result.status) === 'CONFLICT'
+                    ? 'bg-rose-50 border-rose-200'
+                    : 'bg-amber-50 border-amber-200'
+                }`}>
+                  <span className={`text-xs font-bold uppercase tracking-wide ${
+                    (result.request?.status || result.status) === 'CONFLICT'
+                      ? 'text-rose-800'
+                      : 'text-amber-800'
+                  }`}>
+                    {(result.request?.status || result.status) === 'CONFLICT'
+                      ? 'Scheduling Conflict Detected'
+                      : 'Moved to Automated Waitlist'}
                   </span>
-                  <p className="text-xs text-amber-900 mt-1">
-                    All compatible units are booked during this specific window. Your request has been queued at high priority (Score: {result.priority?.totalScore?.toFixed(1)}) and will be auto-allocated if an earlier slot frees up or equipment is reallocated.
+                  <p className={`text-xs mt-1 ${
+                    (result.request?.status || result.status) === 'CONFLICT'
+                      ? 'text-rose-900'
+                      : 'text-amber-900'
+                  }`}>
+                    {result.allocationResult?.reason ||
+                      `All compatible units are booked during this specific window. Your request has been queued at high priority (Score: ${result.priority?.totalScore?.toFixed(1)}) and will be auto-allocated if an earlier slot frees up or equipment is reallocated.`}
                   </p>
                 </div>
               )}
@@ -617,7 +642,7 @@ export default function FarmerRequestPage() {
 
       {/* Add Farm Modal */}
       {showAddFarm && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <h3 className="font-bold text-base text-slate-900">Register New Farm Parcel</h3>
             <form onSubmit={handleCreateFarm} className="space-y-3">

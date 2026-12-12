@@ -32,12 +32,14 @@ export default function FarmerDashboard() {
   const [requests, setRequests] = useState([]);
   const [availableResources, setAvailableResources] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [selectedFarmIdx, setSelectedFarmIdx] = useState(0);
   const [selectedTrackingBookingId, setSelectedTrackingBookingId] = useState(null);
 
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const [farmsRes, requestsRes, resourcesRes] = await Promise.allSettled([
         api.get('/farms'),
         api.get('/requests/my'),
@@ -48,7 +50,9 @@ export default function FarmerDashboard() {
       if (requestsRes.status === 'fulfilled') {
         const reqs = requestsRes.value.data.data || [];
         setRequests(reqs);
-        const firstWithBooking = reqs.find((r) => r.booking);
+        const firstWithBooking = reqs.find(
+          (r) => r.booking && r.status !== 'CANCELLED' && r.booking.status !== 'CANCELLED'
+        );
         if (firstWithBooking && !selectedTrackingBookingId) {
           setSelectedTrackingBookingId(firstWithBooking.booking.id);
         }
@@ -59,8 +63,14 @@ export default function FarmerDashboard() {
         setAvailableResources(list);
       }
 
+      if (farmsRes.status === 'rejected' && requestsRes.status === 'rejected') {
+        const errMsg = farmsRes.reason?.response?.data?.message || 'Unable to connect to the server. Please check your connection and try again.';
+        setLoadError(errMsg);
+      }
+
     } catch (err) {
       console.error('Failed to load farmer dashboard data:', err);
+      setLoadError('Failed to load dashboard data.');
     } finally {
       setLoading(false);
     }
@@ -83,7 +93,7 @@ export default function FarmerDashboard() {
   const conflictRequests = requests.filter((r) => r.status === 'CONFLICT');
 
   const trackableBookings = requests
-    .filter((r) => r.booking)
+    .filter((r) => r.booking && r.status !== 'CANCELLED' && r.booking.status !== 'CANCELLED')
     .map((r) => ({
       ...r.booking,
       request: r,
@@ -147,6 +157,22 @@ export default function FarmerDashboard() {
               {t('farmer.queuedCount', { count: pendingSyncCount })}
             </span>
           )}
+        </div>
+      )}
+
+      {loadError && (
+        <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-center justify-between text-xs text-rose-800">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition"
+          >
+            {t('common.retry')}
+          </button>
         </div>
       )}
 

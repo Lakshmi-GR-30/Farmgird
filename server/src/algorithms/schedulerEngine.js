@@ -17,24 +17,41 @@ function parseTimeToMinutes(timeStr) {
 }
 
 /**
+ * Converts a Date to local minutes-from-midnight and local date key.
+ * If tzOffsetMinutes (JS Date.getTimezoneOffset()) is provided, shifts UTC
+ * by -tzOffsetMinutes so operating hours match the farmer/hub timezone even on UTC servers.
+ */
+function getZonedDayAndMinutes(dateInput, tzOffsetMinutes = null) {
+  const date = new Date(dateInput);
+  if (typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)) {
+    const shifted = new Date(date.getTime() - tzOffsetMinutes * 60000);
+    return {
+      dayKey: shifted.toISOString().slice(0, 10),
+      minutes: shifted.getUTCHours() * 60 + shifted.getUTCMinutes()
+    };
+  }
+  return {
+    dayKey: date.toDateString(),
+    minutes: date.getHours() * 60 + date.getMinutes()
+  };
+}
+
+/**
  * Checks if a slot [startTime, endTime] falls within resource operating hours
  */
-function isWithinOperatingHours(startTime, endTime, operatingStartStr, operatingEndStr) {
-  const start = new Date(startTime);
-  const end = new Date(endTime);
-
+function isWithinOperatingHours(startTime, endTime, operatingStartStr, operatingEndStr, tzOffsetMinutes = null) {
   const opStartMin = parseTimeToMinutes(operatingStartStr || '06:00');
   const opEndMin = parseTimeToMinutes(operatingEndStr || '20:00');
 
-  const slotStartMin = start.getHours() * 60 + start.getMinutes();
-  const slotEndMin = end.getHours() * 60 + end.getMinutes();
+  const startInfo = getZonedDayAndMinutes(startTime, tzOffsetMinutes);
+  const endInfo = getZonedDayAndMinutes(endTime, tzOffsetMinutes);
 
   // If slot spans multiple days or starts before operating hours or ends after
-  if (start.toDateString() !== end.toDateString()) {
+  if (startInfo.dayKey !== endInfo.dayKey) {
     return false;
   }
 
-  return slotStartMin >= opStartMin && slotEndMin <= opEndMin;
+  return startInfo.minutes >= opStartMin && endInfo.minutes <= opEndMin;
 }
 
 /**
@@ -69,8 +86,14 @@ function generateFeasibleSlots(request, resource, existingBookings = [], farm = 
     const slotStartTime = new Date(slotStartMs);
     const slotEndTime = new Date(slotStartMs + durationMs);
 
-    // 1. Operating hours check
-    if (!isWithinOperatingHours(slotStartTime, slotEndTime, resource.operatingStart, resource.operatingEnd)) {
+    // 1. Operating hours check (respect client timezone offset if provided, else IST on Vercel UTC)
+    const effectiveTzOffset =
+      typeof request.tzOffsetMinutes === 'number' && Number.isFinite(request.tzOffsetMinutes)
+        ? request.tzOffsetMinutes
+        : process.env.VERCEL
+          ? -330
+          : null;
+    if (!isWithinOperatingHours(slotStartTime, slotEndTime, resource.operatingStart, resource.operatingEnd, effectiveTzOffset)) {
       continue;
     }
 

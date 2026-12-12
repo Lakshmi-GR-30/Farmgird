@@ -6,10 +6,27 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('farmgrid_user');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const savedToken = localStorage.getItem('farmgrid_token');
+      if (savedToken && savedToken.startsWith('demo-token-')) {
+        localStorage.removeItem('farmgrid_token');
+        localStorage.removeItem('farmgrid_user');
+        return null;
+      }
+      const saved = localStorage.getItem('farmgrid_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      localStorage.removeItem('farmgrid_user');
+      return null;
+    }
   });
-  const [token, setToken] = useState(() => localStorage.getItem('farmgrid_token') || null);
+  const [token, setToken] = useState(() => {
+    const savedToken = localStorage.getItem('farmgrid_token');
+    if (savedToken && savedToken.startsWith('demo-token-')) {
+      return null;
+    }
+    return savedToken || null;
+  });
   const [loading, setLoading] = useState(true);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
@@ -131,12 +148,13 @@ export function AuthProvider({ children }) {
   };
 
   const quickDemoLogin = async (roleType) => {
+    const roleNormalized = (roleType || 'farmer').toLowerCase();
     const roleEmails = {
       farmer: 'farmer@farmgrid.demo',
       owner: 'owner@farmgrid.demo',
       admin: 'admin@farmgrid.demo'
     };
-    const targetEmail = roleEmails[roleType] || 'farmer@farmgrid.demo';
+    const targetEmail = roleEmails[roleNormalized] || 'farmer@farmgrid.demo';
     return await login(targetEmail, 'demo123');
   };
 

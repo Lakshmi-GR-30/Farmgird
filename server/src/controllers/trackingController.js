@@ -156,14 +156,16 @@ async function getBookingTracking(req, res, next) {
 async function updateTractorLocation(req, res, next) {
   try {
     const bookingId = parseInt(req.params.bookingId);
-    const { latitude, longitude, heading = 0, speed = 0 } = req.body;
-
-    if (latitude === undefined || longitude === undefined || isNaN(latitude) || isNaN(longitude)) {
-      return res.status(400).json({ success: false, message: 'Valid latitude and longitude are required.' });
+    if (isNaN(bookingId)) {
+      return res.status(400).json({ success: false, message: 'Invalid booking ID.' });
     }
+    const { latitude, longitude, heading = 0, speed = 0 } = req.body;
 
     const lat = parseFloat(latitude);
     const lng = parseFloat(longitude);
+    if (latitude === undefined || longitude === undefined || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      return res.status(400).json({ success: false, message: 'Valid latitude and longitude are required.' });
+    }
 
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
@@ -176,6 +178,10 @@ async function updateTractorLocation(req, res, next) {
 
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Booking not found.' });
+    }
+
+    if (req.user.role !== 'ADMIN' && booking.resource.ownerId !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Only the assigned equipment owner or admin can update live location.' });
     }
 
     const farm = booking.request.farm;
@@ -288,6 +294,9 @@ async function updateTractorLocation(req, res, next) {
 async function updateTrackingStatus(req, res, next) {
   try {
     const bookingId = parseInt(req.params.bookingId);
+    if (isNaN(bookingId)) {
+      return res.status(400).json({ success: false, message: 'Invalid booking ID.' });
+    }
     const { status } = req.body;
 
     if (!status || !STATUS_ORDER.includes(status.toUpperCase())) {
@@ -310,6 +319,10 @@ async function updateTrackingStatus(req, res, next) {
 
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Booking not found.' });
+    }
+
+    if (req.user.role !== 'ADMIN' && booking.resource.ownerId !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Only the assigned equipment owner or admin can update tracking status.' });
     }
 
     let tracking = booking.tracking;
@@ -446,6 +459,9 @@ async function updateTrackingStatus(req, res, next) {
 async function verifyOtp(req, res, next) {
   try {
     const bookingId = parseInt(req.params.bookingId);
+    if (isNaN(bookingId)) {
+      return res.status(400).json({ success: false, message: 'Invalid booking ID.' });
+    }
     const { otp } = req.body;
 
     if (!otp) {
@@ -463,6 +479,10 @@ async function verifyOtp(req, res, next) {
 
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Booking not found.' });
+    }
+
+    if (req.user.role !== 'ADMIN' && booking.resource.ownerId !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Only the assigned equipment owner or admin can verify the OTP.' });
     }
 
     const tracking = booking.tracking;

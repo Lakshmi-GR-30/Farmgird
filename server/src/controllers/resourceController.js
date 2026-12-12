@@ -15,10 +15,10 @@ async function getAvailableResources(req, res, next) {
     } = req.query;
 
     const where = {};
-    if (type) {
+    if (type && type.toUpperCase() !== 'ALL') {
       where.type = type.toUpperCase();
     }
-    if (status) {
+    if (status && status.toUpperCase() !== 'ALL') {
       where.status = status.toUpperCase();
     }
 
@@ -35,24 +35,26 @@ async function getAvailableResources(req, res, next) {
 
     // Compute distance if coordinates provided
     let results = resources;
-    if (latitude && longitude) {
+    if (latitude !== undefined && longitude !== undefined) {
       const userLat = parseFloat(latitude);
       const userLon = parseFloat(longitude);
 
-      results = resources.map(resItem => {
-        const distanceKm = calculateDistance(userLat, userLon, resItem.latitude, resItem.longitude);
-        return {
-          ...resItem,
-          distanceKm: parseFloat(distanceKm.toFixed(2))
-        };
-      });
+      if (Number.isFinite(userLat) && Number.isFinite(userLon)) {
+        results = resources.map(resItem => {
+          const distanceKm = calculateDistance(userLat, userLon, resItem.latitude, resItem.longitude);
+          return {
+            ...resItem,
+            distanceKm: parseFloat(distanceKm.toFixed(2))
+          };
+        });
 
-      if (maxDistanceKm) {
         const maxDist = parseFloat(maxDistanceKm);
-        results = results.filter(r => r.distanceKm <= maxDist);
-      }
+        if (Number.isFinite(maxDist) && maxDist > 0) {
+          results = results.filter(r => r.distanceKm <= maxDist);
+        }
 
-      results.sort((a, b) => a.distanceKm - b.distanceKm);
+        results.sort((a, b) => a.distanceKm - b.distanceKm);
+      }
     }
 
     res.json({
@@ -72,9 +74,12 @@ async function getAvailableResources(req, res, next) {
  */
 async function getResourceById(req, res, next) {
   try {
-    const { id } = req.params;
+    const resourceId = parseInt(req.params.id);
+    if (isNaN(resourceId)) {
+      return res.status(400).json({ success: false, message: 'Invalid resource ID.' });
+    }
     const resource = await prisma.resource.findUnique({
-      where: { id: parseInt(id) },
+      where: { id: resourceId },
       include: {
         owner: { select: { id: true, name: true, phone: true } },
         bookings: {

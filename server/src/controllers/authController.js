@@ -17,6 +17,22 @@ async function register(req, res, next) {
       });
     }
 
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters long.'
+      });
+    }
+
+    const normalizedRole = String(role || 'FARMER').trim().toUpperCase();
+    const allowedRoles = ['FARMER', 'OWNER', 'ADMIN'];
+    if (!allowedRoles.includes(normalizedRole)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid role. Must be FARMER, OWNER, or ADMIN.'
+      });
+    }
+
     const normalizedEmail = email.trim().toLowerCase();
 
     // Check if user already exists
@@ -40,7 +56,7 @@ async function register(req, res, next) {
         name: name.trim(),
         email: normalizedEmail,
         passwordHash,
-        role: role.toUpperCase(),
+        role: normalizedRole,
         phone: phone ? phone.trim() : null
       },
       select: {

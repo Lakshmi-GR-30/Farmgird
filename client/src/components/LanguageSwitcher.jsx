@@ -54,7 +54,7 @@ export default function LanguageSwitcher({ variant = 'navbar', className = '' })
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition shadow-2xs"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition shadow-sm"
         title="Change language / ಭಾಷೆಯನ್ನು ಬದಲಾಯಿಸಿ"
       >
         <Globe className="w-3.5 h-3.5 text-agri-600" />

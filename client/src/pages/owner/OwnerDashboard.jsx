@@ -26,15 +26,18 @@ export default function OwnerDashboard() {
   const { t, translateStatus, isKannada } = useLanguage();
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [selectedConsoleBookingId, setSelectedConsoleBookingId] = useState(null);
 
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const res = await api.get('/resources/my');
       setResources(res.data.data || []);
     } catch (err) {
       console.error('Failed to load owner data:', err);
+      setLoadError(err.response?.data?.message || 'Unable to load owner fleet data.');
     } finally {
       setLoading(false);
     }
@@ -100,6 +103,22 @@ export default function OwnerDashboard() {
       </div>
 
       {/* KPI Cards */}
+      {loadError && (
+        <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-center justify-between text-xs text-rose-800">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
@@ -231,7 +250,7 @@ export default function OwnerDashboard() {
 
       {/* Operator Tracking Console Modal */}
       {selectedConsoleBookingId && (
-        <div className="fixed inset-0 z-[1500] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[1500] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
           <div className="max-w-5xl w-full my-8 animate-scaleUp">
             <OperatorTrackingConsole
               bookingId={selectedConsoleBookingId}

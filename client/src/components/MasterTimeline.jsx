@@ -12,14 +12,15 @@ export default function MasterTimeline({ timelineData = [], onSelectBooking = nu
   const getPositionPercent = (date) => {
     const d = new Date(date);
     const minutesFromStart = (d.getHours() - timelineStartHour) * 60 + d.getMinutes();
-    return Math.min(100, Math.max(0, (minutesFromStart / totalMinutes) * 100));
+    return Math.min(98.5, Math.max(0, (minutesFromStart / totalMinutes) * 100));
   };
 
-  const getWidthPercent = (startDate, endDate) => {
+  const getWidthPercent = (startDate, endDate, leftPercent = 0) => {
     const s = new Date(startDate);
     const e = new Date(endDate);
     const durationMin = (e.getTime() - s.getTime()) / 60000;
-    return Math.max(1.5, Math.min(100, (durationMin / totalMinutes) * 100));
+    const rawWidth = Math.max(1.5, Math.min(100, (durationMin / totalMinutes) * 100));
+    return Math.min(rawWidth, Math.max(1.5, 100 - leftPercent));
   };
 
   // Hour markers for header
@@ -118,7 +119,7 @@ export default function MasterTimeline({ timelineData = [], onSelectBooking = nu
                     {/* Operational blocks */}
                     {resItem.blocks && resItem.blocks.map((block) => {
                       const left = getPositionPercent(block.startTime);
-                      const width = getWidthPercent(block.startTime, block.endTime);
+                      const width = getWidthPercent(block.startTime, block.endTime, left);
 
                       let bgClasses = 'bg-emerald-600 text-white hover:bg-emerald-700';
                       let icon = <CheckCircle2 className="w-3 h-3 shrink-0" />;
@@ -143,7 +144,7 @@ export default function MasterTimeline({ timelineData = [], onSelectBooking = nu
                           type="button"
                           onClick={() => setSelectedBlock(block)}
                           style={{ left: `${left}%`, width: `${width}%` }}
-                          className={`absolute top-1 bottom-1 rounded-md px-1.5 text-[11px] font-medium flex items-center gap-1 truncate shadow-xs transition z-10 cursor-pointer ${bgClasses}`}
+                          className={`absolute top-1 bottom-1 rounded-md px-1.5 text-[11px] font-medium flex items-center gap-1 truncate shadow-sm transition z-10 cursor-pointer ${bgClasses}`}
                           title={`${block.title} (${new Date(block.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${new Date(block.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`}
                         >
                           {icon}
@@ -161,7 +162,7 @@ export default function MasterTimeline({ timelineData = [], onSelectBooking = nu
 
       {/* Selected Block Info Modal */}
       {selectedBlock && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 animate-fadeIn">
           <div className="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 relative">
             <button
               onClick={() => setSelectedBlock(null)}
